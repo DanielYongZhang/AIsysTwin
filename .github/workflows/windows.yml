@@ -1,0 +1,41 @@
+name: AIsysTwin Windows x64
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  nsis:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-zlib
+      - name: Build standalone NWD reader
+        shell: msys2 {0}
+        run: |
+          mkdir -p desktop/portable/native
+          g++ -std=c++17 -O3 -include cstdint -static desktop/convert.cpp -lz -o desktop/portable/native/convert.exe
+      - name: Install viewer dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Install packaging tools
+        working-directory: desktop/portable
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Test project format and converter
+        working-directory: desktop/portable
+        run: npm test
+      - name: Build offline installer
+        working-directory: desktop/portable
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIsysTwin-Windows-x64
+          path: desktop/portable/dist/*-Setup.exe
+          if-no-files-found: error

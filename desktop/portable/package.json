@@ -1,0 +1,41 @@
+{
+  "name": "aisystwin-desktop",
+  "version": "0.9.0",
+  "private": true,
+  "description": "AIsysTwin offline model preview",
+  "author": "AIsysTwin",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node --check main.cjs && node --test tests.mjs",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^42.0.0",
+    "electron-builder": "^26.0.12",
+    "linkedom": "0.18.12"
+  },
+  "build": {
+    "appId": "com.aisystwin.desktop.preview",
+    "productName": "AIsysTwin",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "project.cjs",
+      "out/window.html",
+      "out/Three-LICENSE.txt"
+    ],
+    "extraResources": [
+      {
+        "from": "native/convert.exe",
+        "to": "convert.exe"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "artifactName": "AIsysTwin-${version}-${arch}-Setup.${ext}"
+    }
+  }
+}

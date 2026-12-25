@@ -1,0 +1,12 @@
+node_modules/
+desktop/build/
+desktop/release/
+desktop/lab/
+.env*
+*.nwd
+*.dwg
+*.aistwin
+*.atmesh
+*.ifc
+*.csv
+.DS_Store

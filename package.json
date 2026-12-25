@@ -1,0 +1,23 @@
+{
+  "name": "aisystwin",
+  "version": "1.4.1",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node desktop/build.mjs --dmg",
+    "test": "node --test desktop/tests.mjs desktop/agent.test.mjs desktop/twin.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "fflate": "^0.8.4",
+    "web-ifc": "^0.0.81"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.2"
+  },
+  "optionalDependencies": {
+    "@github/copilot": "1.0.129",
+    "@microsoft/copilot-sdk": "2.0.16"
+  }
+}

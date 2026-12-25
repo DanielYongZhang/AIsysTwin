@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; frame-src about:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AIsysTwin</title>
+<style>/*STYLE*/</style>
+<header>
+  <strong><span>◈</span> AIsysTwin</strong><small>1.4.1</small>
+  <button id="newProject" class="native">新建项目</button><button id="folder" class="native">打开文件夹</button>
+  <button id="open">打开模型</button><button id="save" disabled>另存项目</button>
+  <span id="name" class="fill">本地工作区</span>
+  <button id="undoAll" class="native" title="撤销 (⌘Z)" disabled>↶</button><button id="redoAll" class="native" title="重做 (⇧⌘Z)" disabled>↷</button>
+  <button id="play" class="native" disabled>▶ 运行</button>
+  <button id="publish" class="native primary" disabled>发布网页</button>
+  <button id="leftToggle" data-icon="left" title="切换主侧栏 (⌘B)"></button>
+  <button id="rightToggle" data-icon="right" title="切换辅助侧栏 (⌥⌘B)"></button>
+</header>
+<main>
+<nav>
+  <button data-icon="files" data-left="explorer" title="资源管理器"></button>
+  <button data-icon="search" data-left="lookup" title="搜索 BIM 属性"></button>
+  <button data-icon="cube" data-left="layers" title="全量分块与模型片段"></button>
+  <div class="fill"></div>
+  <button data-icon="github" class="native" data-right="assistant" title="GitHub Copilot"></button>
+</nav>
+<aside id="primary">
+  <div class="bar"><b id="leftTitle">资源管理器</b><span class="fill"></span><button id="reload" data-icon="refresh" title="刷新资源"></button><button id="collapse" data-icon="collapse" title="折叠全部"></button></div>
+  <div id="explorer" class="pane">
+    <details open class="native"><summary>应用与成果</summary>
+      <div class="tree">
+        <button data-click="sourceTab">＋　编写应用</button>
+        <button data-click="importApp">↗　打开应用版本包</button>
+        <button id="archive" disabled>↓　保存应用版本包</button>
+      </div>
+      <input hidden id="importApp" type="file" accept=".json">
+    </details>
+    <details open><summary>项目文件</summary>
+      <input id="fileFind" class="native" type="search" placeholder="搜索文件名" hidden><div id="filePicked" class="row" hidden></div>
+      <div id="files" class="tree"></div>
+      <div class="row native"><button data-click="newProject">＋ 新建项目</button><button data-click="folder">打开文件夹</button></div>
+    </details>
+    <details open><summary>当前模型</summary>
+      <div class="tree">
+        <button data-click="open" id="modelName">打开 NWD / IFC / .aistwin</button>
+        <button data-left="layers">◇　模型分块与片段</button>
+        <button data-left="lookup">⌕　BIM 属性搜索</button>
+        <button data-left="devices">▦　设备与测点</button>
+        <button data-right="physics">∿　算法与仿真</button>
+        <button data-right="assistant" class="native">✧　GitHub Copilot</button>
+      </div>
+    </details>
+    <details open><summary>工程统计</summary><div id="stats" class="hint">等待打开工程</div></details>
+  </div>
+  <div id="lookup" class="pane" hidden>
+    <form class="row" id="queryForm"><input id="query" placeholder="名称 / 属性值 / 元素 ID"><button>查找</button></form>
+    <small id="queryHint">请先打开 NWD，按原文匹配。</small>
+    <div class="tree" id="results"></div><button id="more" hidden>继续搜索</button>
+  </div>
+  <div id="layers" class="pane" hidden>
+    <div class="row native"><button id="backPage">‹</button><input id="chunk" type="number" min="1" value="1"><button id="goPage">载入</button><button id="forwardPage">›</button></div>
+    <small id="range">总览</small>
+    <form class="row native" id="seek"><input id="fragment" placeholder="源片段编号" inputmode="numeric"><button>跳转</button></form>
+    <h2>当前层</h2><input id="search" type="search" placeholder="筛选片段或节点编号">
+    <div class="row"><button id="prev">‹</button><small class="fill" id="page"></small><button id="next">›</button></div>
+    <div id="list" class="tree"></div>
+  </div>
+  <div id="devices" class="pane" hidden><button data-right="equipment">配置选中设备</button><h2>新建元素</h2><div class="native row"><select id="newKind" aria-label="元素类型"></select><button id="drawNew">＋ 放到模型</button></div><div class="tree" id="elementList"></div><h2>移动对象</h2><div class="tree" id="moverList"></div><h2>模型里的设备</h2><div class="native row"><select id="newType" aria-label="设备类型"></select><button id="placeNew">＋ 点选放置</button></div><div class="tree" id="deviceList"></div><h2>传感器</h2><div class="tree" id="sensorList"></div><h2>片段绑定</h2><div class="tree" id="registry"></div></div>
+</aside>
+<div class="grip native" data-grip="primary" title="拖动调整宽度，双击恢复"></div>
+<div id="canvasArea">
+<div id="canvasTabs" class="row native">
+  <button id="sceneTab" class="active">◇ 三维模型</button>
+  <button id="appTab" disabled>应用预览</button>
+  <button id="sourceTab">源码</button>
+  <button id="fileTab" hidden></button><button id="fileClose" hidden title="关闭预览">×</button>
+  <button id="editPage" hidden>编辑页面</button><button id="editLink" hidden>联动设置</button><button id="resetPage" hidden>还原</button>
+  <select id="versions" disabled aria-label="切换应用版本"><option>版本历史</option></select>
+</div>
+<div id="deck">
+<div id="linkNotice" hidden role="status"></div>
+<div id="studio" hidden>
+  <iframe id="previewApp" title="应用预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+  <div id="runtimeIssue" hidden><span id="issueText"></span> <button id="askFix">让 AI 修复</button></div>
+  <div id="editor" hidden><textarea id="sourceCode" maxlength="300000" spellcheck="false" placeholder="输入独立 HTML 应用，可包含内联 CSS 和 JavaScript"></textarea>
+  <div class="row wrap"><button id="compile" class="primary">保存新版本并预览</button><button id="discardDraft">放弃草稿</button><small>隔离运行 · 无网络及文件访问</small></div></div>
+</div>
+<div id="filePane" hidden><div id="fileBar"></div><div id="fileBody"></div></div>
+<div id="stage">
+  <div id="welcome"><strong id="prompt">今天想创造什么？</strong><small>打开三维模型，或从一句话开始开发应用</small><div class="row wrap"><button id="choose" class="primary">打开模型（NWD / IFC）</button><button class="native primary" id="noModel">没有模型？用图纸、图片或文字生成</button><button class="native" id="example">体验示例</button></div></div>
+  <div class="row" id="controls" hidden><button id="home">厂区视角</button><button id="all">全景</button><button id="focus">定位</button><button id="isolate">单独查看</button><button id="layersToggle" class="full">图层</button><button id="editDevices" class="native">编辑</button></div>
+  <div id="gizmoBar" class="row" hidden><button data-gizmo="translate" class="on">移动</button><button data-gizmo="rotate">旋转</button><button data-gizmo="scale">缩放</button></div>
+  <div id="layerBox" hidden></div>
+  <button id="viewLock" class="full" hidden title="锁定后，点菜单不再移动镜头">🔓 视角跟随</button>
+  <small id="detailState" hidden></small>
+  <form class="row" id="command" hidden><input id="words" placeholder="选中片段后输入：改为红色、沿 X 移动 500、隐藏"><button class="primary">执行</button></form>
+</div>
+</div>
+</div>
+<div class="grip native" data-grip="aux" title="拖动调整宽度，双击恢复"></div>
+<aside id="aux">
+  <div class="bar"><b>辅助侧栏</b><span class="fill"></span><button id="redoInfo" data-icon="refresh" title="刷新属性"></button><button data-left="lookup" data-icon="search" title="搜索源属性"></button><button id="filter" data-icon="filter" title="筛选属性"></button><button data-click="rightToggle" data-icon="right" title="收起侧栏"></button></div>
+  <div class="tabs"><button data-right="inspect">属性</button><button class="native" data-right="assistant">✦ AI 助手</button></div>
+  <div id="inspect" class="pane">
+  <div id="inspector" class="native"></div>
+  <div id="partTools"><h2>选中对象</h2><div id="detail">在模型或列表中选择片段</div>
+  <div class="row wrap editing"><button id="blue">改为蓝色</button><button id="hide">隐藏</button><button id="undo">撤销</button></div>
+  <div class="row editing"><label>Z°</label><input type="number" id="angle" title="旋转 Z°"><label>倍数</label><input type="number" id="scale" title="缩放倍数" step=".1"><button id="transform">应用</button></div>
+  <small class="editing">围绕片段中心变换</small></div>
+  <section class="native"><div class="row wrap"><button id="calibrate">尺寸校准</button><button id="exportModel">导出为…</button></div><small id="unitNote"></small></section>
+  <section>
+    <div class="row"><label for="clip">水平剖切</label><input id="clip" type="range" min="0" max="100" value="100" style="accent-color:#08766b"></div>
+    <div class="row spaced"><button id="refine">加载周边细节</button><button id="overview">返回总览</button></div>
+    <small>切换分块需要原 NWD，另存项目仅含当前层网格及跨层修改。</small>
+  </section>
+  <section><h2>源 BIM 属性</h2><input id="filterText" placeholder="筛选名称或数值" hidden><div id="props">选择片段读取属性</div></section>
+  </div>
+  <div class="pane" id="equipment" hidden><h2>设备与测点</h2><div id="devicePanel"></div>
+  <section>
+    <h2>运行数据绑定</h2>
+    <input id="asset" placeholder="设备编号，与 CSV 的 asset 一致">
+    <div class="row spaced"><button id="csv">导入 CSV</button><button id="run">能耗回测</button></div>
+    <small>等时间间隔 · 单位 t、kWh<br>timestamp,asset,mode,tonnes,kWh,compliant</small>
+    <input type="range" hidden min="0" value="0" id="time"><div id="point" class="spaced"></div><div id="analysis"></div>
+  </section>
+  </div>
+  <div class="pane" id="physics" hidden>
+    <h2>自定义指标</h2>
+    <small>支持 + − * / 和括号。x 为试算值，kwh、tonnes 取自当前 CSV 时间点。</small>
+    <input id="formula" maxlength="160" placeholder="例如 kwh / tonnes">
+    <div class="row"><input id="operand" type="number" placeholder="x"><button id="tryFormula">试算</button><button id="keepFormula">保存</button></div>
+    <small id="formulaResult"></small>
+    <section id="labPanel"></section><section><h2>历史工况比较</h2><button data-right="equipment">绑定历史 CSV 与回测</button><small>离线计算，不向现场下发指令。</small></section>
+  </div>
+  <div class="pane" id="assistant" hidden><div id="aiPanel"></div></div>
+</aside>
+</main>
+<footer><span id="notice" class="fill">就绪 · 文件留在本机</span><span id="mode">本地工作区</span></footer>
+<dialog id="askBox"><p id="askText"></p><div class="row"><button id="askYes" class="primary">确定</button><button id="askNo">取消</button></div></dialog>
+<dialog id="deviceBox"><h2 id="deviceTitle"></h2>
+  <label>名称 <input id="deviceName" maxlength="64"></label>
+  <div><small>图标</small><div id="iconGrid"></div></div>
+  <div class="row"><label>颜色 <input id="deviceColor" type="color"></label><button id="colorReset">默认色</button><label class="fill">大小 <input id="deviceSize" type="range" min="0.5" max="3" step="0.1"></label></div>
+  <label class="row check"><input id="wholeType" type="checkbox"><span id="wholeText"></span></label>
+  <input id="iconFile" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+  <div class="row"><button id="deviceSave" class="primary">保存</button><button id="iconUpload">上传图标</button><span class="fill"></span><button id="deviceDelete">删除设备</button><button id="deviceCancel">取消</button></div></dialog>
+<dialog id="linkBox"><h2 id="linkTitle"></h2>
+  <label class="row check"><input id="linkCamera" type="checkbox"> 点它时，镜头移到现在的视角</label>
+  <div><small>点它时，亮起这些设备</small><div id="linkTypes"></div></div>
+  <label class="row check"><input id="linkGhost" type="checkbox"> 建筑半透明，看清室内设备</label>
+  <div class="row"><button id="linkSave" class="primary">保存</button><button id="linkReset">恢复默认</button><button id="linkCancel">取消</button></div></dialog>
+<dialog id="lengthBox"><h2>尺寸校准</h2><p id="lengthText"></p><label>实际距离（米） <input id="lengthValue" type="number" min="0" step="any"></label><div class="row"><button id="lengthSave" class="primary">校准</button><button id="lengthCancel">取消</button></div></dialog>
+<dialog id="exportBox"><h2 id="exportTitle">另存项目</h2>
+  <div id="exportList">
+  <button id="saveNative"><b>AIsysTwin 项目（.aistwin）</b><small>完整保存模型、设备、数据、页面和对话，可继续开发。请始终保留这一份。</small></button>
+  <label>导出范围 <select id="exportScope"><option value="all">当前画面全部内容</option><option value="full">完整原模型（分成多个 IFC）</option><option value="created">只导出新建的元素和设备</option><option value="selection">只导出选中的原模型构件</option></select></label>
+  <small id="exportNote"></small>
+  <div class="formats">
+  <button data-export="ifc"><b>IFC</b><small>直接生成，给其他 BIM 软件用</small></button>
+  <button data-export="nwd"><b>NWD</b><small>IFC ＋ Windows 转换脚本，由 Navisworks 生成</small></button>
+  <button data-export="rvt"><b>RVT</b><small>IFC ＋ 操作说明，在 Revit 中另存</small></button>
+  <button data-export="glb"><b>GLB</b><small>直接生成，给三维软件和网页用</small></button></div>
+  <small>导出内容只有外形、名称和属性。监控页面、实时数据、移动路线、文字牌和只有图标的设备不会导出。</small></div>
+  <div id="exportWork" hidden><p id="exportStep"></p><progress id="exportBar" max="1" value="0"></progress></div>
+  <div class="row"><button id="exportCancel">取消</button></div></dialog>
+<dialog id="widthBox"><h2>作为底图放进模型</h2><p>整张图片的宽度，对应实际多少米？<br>不确定可以先估一个，之后用“尺寸校准”更正。</p><label>图片总宽（米） <input id="widthValue" type="number" min="1" step="any" value="200"></label><div class="row"><button id="widthSave" class="primary">放进模型</button><button id="widthCancel">取消</button></div></dialog>
+<input id="renameBox" class="native" hidden>
+<dialog id="publishBox"><h2>发布成网页</h2>
+  <label>标题 <input id="publishTitle" maxlength="60"></label>
+  <button data-format="html"><b>单个 HTML</b><small>双击即可在浏览器打开，可断网使用。含当前画面的模型、传感器和应用；实时数据保存为快照。</small></button>
+  <button data-format="site"><b>网站版</b><small>可部署到服务器。大模型分块加载、账号登录、实时数据。切分大模型通常需要十几秒到几分钟。</small></button>
+  <small>发布内容包含真实模型几何，不含对话。能打开网页的人就能取得其中的模型。</small>
+  <div class="row"><button id="publishCancel">取消</button></div></dialog>
+<script type="text/plain" id="threeLib">/*THREE*/</script>
+<script>/*BUNDLE*/</script>
+</html>
